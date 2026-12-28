@@ -5,6 +5,7 @@ import {
   Columns2,
   Copy,
   Download,
+  ExternalLink,
   FileCode2,
   FilePlus2,
   Files,
@@ -38,6 +39,7 @@ import {
 } from "lucide-react";
 import { nanoid } from "nanoid";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { LANGUAGE_TEMPLATES, readDirectoryTree, writeProjectToDirectory, type WritableDirectory } from "./languageStore";
 import { ActivityBar } from "./ActivityBar";
 import { AiAssistant } from "./AiAssistant";
 import { BottomPanel } from "./BottomPanel";
@@ -146,6 +148,8 @@ export function Workspace() {
   const [prompt, setPrompt] = useState<PromptState | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [languageStoreOpen, setLanguageStoreOpen] = useState(false);
+  const [connectedFolderName, setConnectedFolderName] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [aiRequest, setAiRequest] = useState<AiRequest | null>(null);
   const [createRequest, setCreateRequest] = useState<CreateRequest | null>(null);
@@ -159,6 +163,8 @@ export function Workspace() {
   const outputId = useRef(0);
   const projectInputRef = useRef<HTMLInputElement>(null);
   const filesInputRef = useRef<HTMLInputElement>(null);
+  const directoryRef = useRef<WritableDirectory | null>(null);
+  const directoryWriteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingK = useRef(false);
 
   const activeFile: FileNode | null = useMemo(() => {
@@ -203,6 +209,22 @@ export function Workspace() {
   const addConsole = useCallback((message: PreviewMessage) => {
     setConsoleLogs(prev => [...prev.slice(-499), message]);
   }, []);
+
+  // Mirror text files into the chosen local folder; unrelated disk files are never deleted.
+  useEffect(() => {
+    if (!directoryRef.current) return;
+    if (directoryWriteTimer.current) clearTimeout(directoryWriteTimer.current);
+    directoryWriteTimer.current = setTimeout(() => {
+      const directory = directoryRef.current;
+      if (!directory) return;
+      void writeProjectToDirectory(state.root, directory)
+        .then(count => logOutput(`${count} Projektdateien im verbundenen Ordner synchronisiert`))
+        .catch(() => notify("Ordnerzugriff abgelaufen. Bitte den Projektordner erneut auswählen."));
+    }, 500);
+    return () => {
+      if (directoryWriteTimer.current) clearTimeout(directoryWriteTimer.current);
+    };
+  }, [state.root, logOutput, notify]);
 
   const openPalette = useCallback((mode: PaletteMode) => setPalette(mode), []);
 
@@ -344,6 +366,62 @@ export function Workspace() {
     },
     [dispatch, logOutput, notify, parentOfActive, state.root]
   );
+
+  const connectProjectFolder = useCallback(async () => {
+    const picker = (window as Window & { showDirectoryPicker?: (options?: { mode: "readwrite" }) => Promise<WritableDirectory> }).showDirectoryPicker;
+    if (!picker) {
+      notify("Die Ordnerverbindung braucht Chrome oder Edge. In anderen Browsern kannst du Dateien weiterhin importieren und exportieren.");
+      return;
+    }
+    try {
+      const directory = await picker({ mode: "readwrite" });
+      const permission = await directory.requestPermission?.({ mode: "readwrite" });
+      if (permission === "denied") {
+        notify("Der Browser hat den Schreibzugriff verweigert. Erlaube den Ordnerzugriff und versuche es erneut.");
+        return;
+      }
+      const children = await readDirectoryTree(directory, () => nanoid(10));
+      directoryRef.current = directory;
+      setConnectedFolderName(directory.name);
+      if (children.length > 0) {
+        const findFirstFile = (nodes: any[]): any => {
+          for (const node of nodes) {
+            if (node.kind === "file") return node;
+            const nested = node.kind === "folder" ? findFirstFile(node.children) : null;
+            if (nested) return nested;
+          }
+          return null;
+        };
+        const root = { id: nanoid(10), kind: "folder" as const, name: directory.name, expanded: true, children };
+        dispatch({ type: "import-project", project: { format: "codeforge-project", version: 1, name: directory.name, root } });
+        const firstFile = findFirstFile(children);
+        if (firstFile) dispatch({ type: "open-file", id: firstFile.id });
+        notify(`Projektordner „${directory.name}“ geladen.`);
+      } else {
+        const root = { id: nanoid(10), kind: "folder" as const, name: directory.name, expanded: true, children: [] };
+        dispatch({ type: "import-project", project: { format: "codeforge-project", version: 1, name: directory.name, root } });
+        notify(`„${directory.name}“ ist leer. Lege jetzt deine erste Datei an.`);
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      notify("Der Projektordner konnte nicht geöffnet werden.");
+    }
+  }, [dispatch, notify]);
+
+  const createFromLanguage = useCallback((template: (typeof LANGUAGE_TEMPLATES)[number]) => {
+    if (!directoryRef.current) {
+      notify("Wähle zuerst deinen Projektordner aus. Öffne danach den Sprach-Store erneut.");
+      setLanguageStoreOpen(false);
+      void connectProjectFolder();
+      return;
+    }
+    const name = template.id === "html" && !files.some(file => file.name.toLowerCase() === "index.html")
+      ? "index.html"
+      : `main.${template.extension}`;
+    newFileIn(state.root.id, name, template.starter);
+    setLanguageStoreOpen(false);
+    notify(`${name} wurde im Projekt angelegt.`);
+  }, [connectProjectFolder, files, newFileIn, notify, state.root.id]);
 
   const save = useCallback(
     (id?: string) => {
@@ -726,6 +804,9 @@ export function Workspace() {
                     onImport={() => projectInputRef.current?.click()}
                     onReset={() => setConfirm({ kind: "reset" })}
                     onImportFiles={() => filesInputRef.current?.click()}
+                    onConnectFolder={() => void connectProjectFolder()}
+                    onOpenLanguageStore={() => setLanguageStoreOpen(true)}
+                    connectedFolderName={connectedFolderName}
                   />
                 )}
                 {state.sidebarView === "search" && <SearchPanel />}
@@ -853,6 +934,30 @@ export function Workspace() {
                 Live-Vorschau, Projektsuche, Befehlspalette und ein KI-Assistent, der dein Projekt kennt.
               </p>
               <p className="cf-about-muted">Projekte werden ausschließlich lokal in deinem Browser gespeichert.</p>
+            </div>
+          </Modal>
+        )}
+
+        {languageStoreOpen && (
+          <Modal title="Sprach-Store" onClose={() => setLanguageStoreOpen(false)} width={700} icon={<Files size={16} />}>
+            <div className="cf-language-store-intro">
+              Wähle eine Sprache, um eine passende Startdatei im Projekt anzulegen. Der Browser-Editor bietet Syntaxfarben;
+              zum Ausführen von Python, Java, C++ und anderen Programmen brauchst du zusätzlich die jeweilige Laufzeit auf deinem Computer.
+              HTML/CSS/JavaScript kannst du direkt in der CodeForge-Vorschau testen.
+            </div>
+            <div className="cf-language-store-list">
+              {LANGUAGE_TEMPLATES.map(template => (
+                <div className="cf-language-card" key={template.id}>
+                  <div className="cf-language-card-main">
+                    <span className="cf-language-glyph">{template.extension.toUpperCase()}</span>
+                    <div><strong>{template.name}</strong><small>{template.category} · {template.description}</small></div>
+                  </div>
+                  <div className="cf-language-card-actions">
+                    {template.installUrl && <a className="cf-iconbutton" href={template.installUrl} target="_blank" rel="noreferrer" title={`${template.name} herunterladen`} aria-label={`${template.name} herunterladen`}><ExternalLink size={15} /></a>}
+                    <button type="button" className="cf-dialog-button cf-dialog-button-primary" onClick={() => createFromLanguage(template)}>Startdatei</button>
+                  </div>
+                </div>
+              ))}
             </div>
           </Modal>
         )}

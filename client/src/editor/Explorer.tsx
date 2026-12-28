@@ -8,6 +8,7 @@ import {
   Folder,
   FolderOpen,
   FolderPlus,
+  HardDriveDownload,
   ListCollapse,
   MoreHorizontal,
   Pencil,
@@ -46,9 +47,12 @@ interface ExplorerProps {
   onImport: () => void;
   onReset: () => void;
   onImportFiles: () => void;
+  onConnectFolder: () => void;
+  onOpenLanguageStore: () => void;
+  connectedFolderName: string | null;
 }
 
-export function Explorer({ onExport, onImport, onReset, onImportFiles }: ExplorerProps) {
+export function Explorer({ onExport, onImport, onReset, onImportFiles, onConnectFolder, onOpenLanguageStore, connectedFolderName }: ExplorerProps) {
   const { state, dispatch, createRequest, renameRequest, requestDelete, notify } = useWorkspace();
   const [editing, setEditing] = useState<EditingState>(null);
   const [inputValue, setInputValue] = useState("");
@@ -69,6 +73,11 @@ export function Explorer({ onExport, onImport, onReset, onImportFiles }: Explore
 
   const startCreate = useCallback(
     (parentId: string, kind: "file" | "folder") => {
+      if (!connectedFolderName) {
+        notify("Wähle zuerst deinen Projektordner aus. Danach kannst du hier Dateien anlegen.");
+        onConnectFolder();
+        return;
+      }
       const parent = findNode(state.root, parentId);
       if (!isFolder(parent)) return;
       if (!parent.expanded) dispatch({ type: "toggle-folder", id: parentId });
@@ -78,7 +87,7 @@ export function Explorer({ onExport, onImport, onReset, onImportFiles }: Explore
       setEditing({ mode: kind === "file" ? "create-file" : "create-folder", parentId, parentDepth: depth + 1 });
       setTimeout(() => inputRef.current?.select(), 0);
     },
-    [dispatch, rows, state.root]
+    [connectedFolderName, dispatch, notify, onConnectFolder, rows, state.root]
   );
 
   const startRename = useCallback(
@@ -306,6 +315,15 @@ export function Explorer({ onExport, onImport, onReset, onImportFiles }: Explore
     <div className="cf-explorer" onClick={() => setSelectedId(null)}>
       <div className="cf-view-title">
         <span>Explorer</span>
+      </div>
+      <div className="cf-folder-connection">
+        <button type="button" className="cf-button cf-folder-connect" onClick={onConnectFolder}>
+          <FolderOpen size={14} /> {connectedFolderName ? `Ordner: ${connectedFolderName}` : "Projektordner auswählen …"}
+        </button>
+        <button type="button" className="cf-button cf-language-store" onClick={onOpenLanguageStore}>
+          <HardDriveDownload size={14} /> Sprach-Store
+        </button>
+        <small>{connectedFolderName ? "Neue und geänderte Dateien werden dort gespeichert." : "Zum Speichern auf deinem Gerät zuerst einen Ordner verbinden."}</small>
       </div>
       <div className="cf-section-header" onClick={e => e.stopPropagation()}>
         <span className="cf-section-title" title={state.projectName}>

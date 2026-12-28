@@ -2156,6 +2156,76 @@ button.cf-status-item:hover {
   font-size: inherit;
 }
 
+.cf-folder-connection {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--cf-border);
+}
+.cf-folder-connect,
+.cf-language-store {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cf-folder-connection small,
+.cf-language-card-main small {
+  display: block;
+  color: var(--cf-fg-dim);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.cf-language-store-intro {
+  margin-bottom: 12px;
+  color: var(--cf-fg-dim);
+  line-height: 1.55;
+}
+.cf-language-store-list {
+  max-height: min(58vh, 560px);
+  overflow: auto;
+  border-top: 1px solid var(--cf-border);
+}
+.cf-language-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--cf-border);
+}
+.cf-language-card-main,
+.cf-language-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cf-language-card-main strong {
+  display: block;
+  font-weight: 600;
+}
+.cf-language-glyph {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 30px;
+  border-radius: 4px;
+  color: var(--cf-accent);
+  background: var(--cf-badge-bg);
+  font: 600 9px var(--cf-font-mono);
+}
+.cf-language-card-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cf-fg-dim);
+}
+
 /* ---------------- Animations ---------------- */
 @keyframes cf-blink {
   0%, 100% { opacity: 1; }

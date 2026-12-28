@@ -20,14 +20,15 @@ CodeForge ist ein Browser-Code-Editor im Stil von Visual Studio Code. Alles läu
 5. **Befehlspalette** (Strg+Shift+P) mit allen Befehlen; **Schnell öffnen** (Strg+P); **Gehe zu Zeile** (Strg+G).
 6. **Projektweite Suche** mit Groß-/Kleinschreibung, ganzes Wort, Trefferliste, Sprung zur Fundstelle, Alle ersetzen.
 7. **Theme** Dunkel (Dark+)/Hell (Light+) umschaltbar; Standard ist Dunkel.
-8. **Persistenz**: automatische Speicherung im localStorage; Export/Import des Projekts als JSON; Import einzelner Dateien per Datei-Auswahl oder Drag & Drop.
+8. **Persistenz und Projektordner**: automatische Speicherung im localStorage; Export/Import des Projekts als JSON; Import einzelner Dateien per Datei-Auswahl oder Drag & Drop. In unterstützten Chromium-Browsern kann ein lokaler Ordner ausgewählt werden; vorhandene Textdateien werden geladen, neue und geänderte Projektdateien dorthin geschrieben. Ohne verbundene Ordnerauswahl wird keine neue Datei angelegt.
 9. **Statusleiste** mit Cursorposition, Auswahl, Tab-Größe, Sprache der aktiven Datei.
 10. **KI-Assistent** (side panel, Strg+Shift+A): Chat mit Projektkontext (aktive Datei/Auswahl), Schnellaktionen (Erklären, Fehler finden, Verbessern, Dokumentieren, Tests schreiben); gestreamte Antworten; Codeblöcke einfügen/ersetzen/kopieren/als Datei anlegen. Schutz: Eingabelimits und Rate-Limit pro IP.
+11. **Sprach-Store**: Startvorlagen für verbreitete Programmiersprachen; optionale Links zu offiziellen Laufzeit-Downloads. Sprachvorlagen ermöglichen das Bearbeiten im Browser, installieren aber keine Laufzeit. Die direkte Vorschau führt HTML/CSS/JavaScript aus; andere Sprachen benötigen lokal installierte Laufzeiten und werden nicht serverseitig ausgeführt.
 
 ## Tastenkürzel
 
 Strg+N neu, Strg+S speichern, Strg+Shift+S alles speichern, Strg+W Tab schließen, Strg+B Seitenleiste, Strg+Shift+E Explorer, Strg+Shift+F Suche, Strg+Shift+A KI, Strg+J Panel, Strg+Shift+V Vorschau, Strg+P Schnell öffnen, Strg+Shift+P Palette, Strg+G Zeile, Strg+F suchen im Editor, Strg+=/- Schriftgröße, Strg+K Strg+Z Vorschau öffnen.
 
-## Nicht enthalten
+## Grenzen und nicht enthalten
 
-Echte Dateisystem-/Terminal-Anbindung, Git, Erweiterungen, Sprach-Server (IntelliSense). Bilder können nicht im Projekt liegen (nur Textdateien).
+Terminal-Ausführung beliebiger Sprachen, Git, Erweiterungen, Sprach-Server (IntelliSense). Die lokale Ordner-Anbindung nutzt die File System Access API (Chrome/Edge); andere Browser verwenden weiterhin Browser-Speicherung sowie Import/Export. Bilder können nicht im Projekt liegen (nur Textdateien).
