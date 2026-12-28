@@ -40,6 +40,7 @@ import {
 import { nanoid } from "nanoid";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { LANGUAGE_BRANDS, LANGUAGE_TEMPLATES, readDirectoryTree, writeProjectToDirectory, type WritableDirectory } from "./languageStore";
+import { ACTIVE_PROJECT_KEY, createCodeProject, readProjects, storeProjects, type CodeProject } from "./projectLibrary";
 import { ActivityBar } from "./ActivityBar";
 import { AiAssistant } from "./AiAssistant";
 import { BottomPanel } from "./BottomPanel";
@@ -139,6 +140,9 @@ const SHORTCUT_GROUPS: Array<[string, Array<[string, string]>]> = [
 ];
 
 export function Workspace() {
+  const [projectLibrary, setProjectLibrary] = useState<CodeProject[]>(readProjects);
+  const projectLibraryRef = useRef(projectLibrary);
+  const [activeProjectId, setActiveProjectId] = useState(() => localStorage.getItem(ACTIVE_PROJECT_KEY) || "local-default");
   const [state, dispatch] = useReducer(workspaceReducer, undefined, loadPersistedState);
   const [cursor, setCursor] = useState<CursorInfo>({ line: 1, column: 1, selected: 0 });
   const [consoleLogs, setConsoleLogs] = useState<PreviewMessage[]>([]);
@@ -149,6 +153,9 @@ export function Workspace() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [languageStoreOpen, setLanguageStoreOpen] = useState(false);
+  const [projectsOpen, setProjectsOpen] = useState(false);
+  const [newProjectName, setNewProjectName] = useState("");
+  const [newProjectLanguage, setNewProjectLanguage] = useState("python");
   const [connectedFolderName, setConnectedFolderName] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [aiRequest, setAiRequest] = useState<AiRequest | null>(null);
@@ -180,9 +187,33 @@ export function Workspace() {
 
   // Persist project (debounced)
   useEffect(() => {
-    const timer = setTimeout(() => persistState(state), 300);
+    const timer = setTimeout(() => {
+      persistState(state);
+      const existing = projectLibraryRef.current;
+      const current: CodeProject = {
+        id: activeProjectId,
+        name: state.projectName,
+        language: existing.find(project => project.id === activeProjectId)?.language ?? "plaintext",
+        project: serializeProject(state),
+        updatedAt: Date.now(),
+      };
+      const next = [current, ...existing.filter(project => project.id !== activeProjectId)];
+      projectLibraryRef.current = next;
+      setProjectLibrary(next);
+      storeProjects(next, activeProjectId);
+    }, 300);
     return () => clearTimeout(timer);
-  }, [state]);
+  }, [state, activeProjectId]);
+
+  useEffect(() => {
+    const saved = projectLibraryRef.current.find(project => project.id === activeProjectId);
+    if (!saved) return;
+    dispatch({ type: "import-project", project: saved.project });
+    const firstFile = collectFiles(saved.project.root)[0];
+    if (firstFile) dispatch({ type: "open-file", id: firstFile.id });
+  // Intentionally run once to restore the selected project on startup.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Document title with dirty marker
   useEffect(() => {
@@ -426,6 +457,61 @@ export function Workspace() {
     setLanguageStoreOpen(false);
     notify(`${name} wurde im Projekt angelegt.`);
   }, [connectProjectFolder, files, newFileIn, notify, state.root.id]);
+
+  const updateProjectRecord = useCallback((id: string, sourceState: typeof state, language?: string) => {
+    const old = projectLibraryRef.current.find(project => project.id === id);
+    const record: CodeProject = {
+      id,
+      name: sourceState.projectName,
+      language: language ?? old?.language ?? "plaintext",
+      project: serializeProject(sourceState),
+      updatedAt: Date.now(),
+    };
+    const next = [record, ...projectLibraryRef.current.filter(project => project.id !== id)];
+    projectLibraryRef.current = next;
+    setProjectLibrary(next);
+    return next;
+  }, []);
+
+  const switchProject = useCallback((target: CodeProject) => {
+    if (target.id === activeProjectId) {
+      setProjectsOpen(false);
+      return;
+    }
+    let next = updateProjectRecord(activeProjectId, state);
+    next = [ ...next.filter(project => project.id !== target.id), target ];
+    projectLibraryRef.current = next;
+    setProjectLibrary(next);
+    storeProjects(next, target.id);
+    setActiveProjectId(target.id);
+    directoryRef.current = null;
+    setConnectedFolderName(null);
+    dispatch({ type: "import-project", project: target.project });
+    const firstFile = collectFiles(target.project.root)[0];
+    if (firstFile) dispatch({ type: "open-file", id: firstFile.id });
+    setProjectsOpen(false);
+  }, [activeProjectId, dispatch, state, updateProjectRecord]);
+
+  const createNewProject = useCallback(() => {
+    const name = newProjectName.trim();
+    const template = LANGUAGE_TEMPLATES.find(item => item.id === newProjectLanguage);
+    if (!name || !template) return;
+    updateProjectRecord(activeProjectId, state);
+    const project = createCodeProject(name, template.id, template.extension);
+    const next = [project, ...projectLibraryRef.current.filter(item => item.id !== project.id)];
+    projectLibraryRef.current = next;
+    setProjectLibrary(next);
+    storeProjects(next, project.id);
+    setActiveProjectId(project.id);
+    directoryRef.current = null;
+    setConnectedFolderName(null);
+    dispatch({ type: "import-project", project: project.project });
+    const firstFile = collectFiles(project.project.root)[0];
+    if (firstFile) dispatch({ type: "open-file", id: firstFile.id });
+    setNewProjectName("");
+    setProjectsOpen(false);
+    notify(`Projekt „${name}“ mit ${template.name} angelegt.`);
+  }, [activeProjectId, dispatch, newProjectLanguage, newProjectName, notify, state, updateProjectRecord]);
 
   const save = useCallback(
     (id?: string) => {
@@ -811,6 +897,7 @@ export function Workspace() {
                     onConnectFolder={() => void connectProjectFolder()}
                     onOpenLanguageStore={() => setLanguageStoreOpen(true)}
                     connectedFolderName={connectedFolderName}
+                    onManageProjects={() => setProjectsOpen(true)}
                   />
                 )}
                 {state.sidebarView === "search" && <SearchPanel />}
@@ -961,6 +1048,30 @@ export function Workspace() {
                     <button type="button" className="cf-dialog-button cf-dialog-button-primary" onClick={() => createFromLanguage(template)}>Startdatei</button>
                   </div>
                 </div>
+              ))}
+            </div>
+          </Modal>
+        )}
+
+        {projectsOpen && (
+          <Modal title="Projekte" onClose={() => setProjectsOpen(false)} width={620} icon={<Files size={16} />}>
+            <div className="cf-project-create-form">
+              <label className="cf-dialog-label" htmlFor="cf-project-name">Neues Projekt</label>
+              <input id="cf-project-name" className="cf-input cf-dialog-input" value={newProjectName} onChange={event => setNewProjectName(event.target.value)} placeholder="Projektname" />
+              <label className="cf-dialog-label" htmlFor="cf-project-language">Programmiersprache</label>
+              <select id="cf-project-language" className="cf-select cf-project-language-select" value={newProjectLanguage} onChange={event => setNewProjectLanguage(event.target.value)}>
+                {LANGUAGE_TEMPLATES.map(template => <option key={template.id} value={template.id}>{template.name} (.{template.extension})</option>)}
+              </select>
+              <button type="button" className="cf-dialog-button cf-dialog-button-primary" disabled={!newProjectName.trim()} onClick={createNewProject}>Projekt erstellen</button>
+              <small>Es entsteht ein leerer Arbeitsbereich mit einer leeren Datei, zum Beispiel main.py. Die Dateiendung schaltet Syntaxfarben und passende Codevorschläge um.</small>
+            </div>
+            <div className="cf-project-list">
+              {projectLibrary.map(project => (
+                <button key={project.id} type="button" className={`cf-project-row${project.id === activeProjectId ? " is-active" : ""}`} onClick={() => switchProject(project)}>
+                  <span className="cf-language-glyph" style={{ color: LANGUAGE_BRANDS[project.language]?.color }}>{LANGUAGE_BRANDS[project.language]?.glyph ?? "{}"}</span>
+                  <span className="cf-project-row-name"><strong>{project.name}</strong><small>{LANGUAGE_TEMPLATES.find(template => template.id === project.language)?.name ?? "Projekt"}</small></span>
+                  <span className="cf-project-open-label">{project.id === activeProjectId ? "Geöffnet" : "Öffnen"}</span>
+                </button>
               ))}
             </div>
           </Modal>

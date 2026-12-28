@@ -12,11 +12,13 @@
   - `search.ts` – Projektsuche und Ersetzen.
   - `languageStore.ts` – Sprachvorlagen, Markenfarben/-glyphs und read/write Hilfsfunktionen für die File System Access API.
   - `CodeEditor.tsx` – lokale, sprachabhängige Vervollständigungsvorschläge, die bei Auswahl den aktuellen Wortpräfix ersetzen.
+  - `projectLibrary.ts` – lokales Verzeichnis unabhängiger Projekte mit je eigener Sprache, Dateibaum und Aktiv-Auswahl.
   - `store.ts` – Reducer + Persistenz (localStorage, debounced).
   - Komponenten: `Workspace`, `MenuBar`, `ActivityBar`, `Sidebar`/`Explorer`/`SearchPanel`/`AiAssistant`, `TabsBar`, `Breadcrumbs`, `CodeEditor` (Textarea über Highlight-`<pre>`, Gutter, Canvas-Minimap, Find-Widget), `BottomPanel`, `PreviewPane`, `StatusBar`, `CommandPalette`, `Resizer`, `Markdown` (Mini-Renderer für KI-Antworten).
   - Zustand fließt über `WorkspaceContext` (State + Dispatch + Command-Registry + Editor-API-Ref).
 - **Backend** (Express, Server-Funktion aktiv): `server/ai.ts` registriert `POST /api/ai/chat` – validiert mit zod, baut Systemprompt (Aktion + Projektkontext), ruft die Plattform-LLM (`MANUS_API_URL/v1/chat/completions`, `stream: true`) in einem einzigen Versuch auf, reicht SSE-Textchunks als `text/plain`-Stream weiter, bricht Upstream ab, wenn die Response schließt, Rate-Limit pro IP (in-memory).
 - **Persistenz**: Browser-`localStorage` (`codeforge.workspace.v2`). Neue Installationen starten in einem leeren Arbeitsbereich ohne vorgefertigte Dateien. Keine Datenbank. Optional bindet die Web File System Access API in Chromium einen vom Nutzer ausgewählten Ordner ein: Textdateien werden eingelesen; Projektdateien werden beim Bearbeiten/Anlegen in den Ordner gespiegelt, vorhandene nicht-projektbezogene Dateien werden nicht gelöscht. Der Handle lebt nur in der aktuellen Sitzung.
+- Projektbibliothek verwendet einen separaten lokalen Speicher (`codeforge.projects.v1`), der je Projekt die Sprache und den serialisierten Dateibaum speichert.
 - **Publishing**: statische Ausgabe `dist/public` + Container mit `/api/health` und `/api/ai/chat` (Server aktiv ⇒ Dockerfile/`pnpm build`).
 - **Tests** (Vitest): `client/src/editor/*.test.ts` (Baum-Operationen, Reducer, Tokenizer, Vorschau-Bau, Suche).
 

@@ -24,6 +24,7 @@ CodeForge ist ein Browser-Code-Editor im Stil von Visual Studio Code. Alles läu
 9. **Statusleiste** mit Cursorposition, Auswahl, Tab-Größe, Sprache der aktiven Datei.
 10. **KI-Assistent** (side panel, Strg+Shift+A): Chat mit Projektkontext (aktive Datei/Auswahl), Schnellaktionen (Erklären, Fehler finden, Verbessern, Dokumentieren, Tests schreiben); gestreamte Antworten; Codeblöcke einfügen/ersetzen/kopieren/als Datei anlegen. Schutz: Eingabelimits und Rate-Limit pro IP.
 11. **Sprach-Store**: Startvorlagen für verbreitete Programmiersprachen; optionale Links zu offiziellen Laufzeit-Downloads. Sprachvorlagen ermöglichen das Bearbeiten im Browser, installieren aber keine Laufzeit. Die direkte Vorschau führt HTML/CSS/JavaScript aus; andere Sprachen benötigen lokal installierte Laufzeiten und werden nicht serverseitig ausgeführt.
+12. **Projektbibliothek**: beliebig viele benannte Projekte lokal anlegen, zwischen ihnen wechseln und jedes separat im Browser speichern. Bei Neuanlage wird eine Sprache gewählt und eine leere Datei mit passender Endung erzeugt (z. B. `main.py`); Dateiendung/Sprachmodus steuern Syntaxfarben und passende lokale Codevorschläge. Die Sprachwahl ist ein Editor-Modus, keine Sperre gegen andere Zeichen oder Dateien.
 
 ## Tastenkürzel
 

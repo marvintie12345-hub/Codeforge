@@ -1,6 +1,7 @@
 import {
   ChevronDown,
   ChevronRight,
+  BriefcaseBusiness,
   Copy,
   Download,
   FilePlus,
@@ -50,9 +51,10 @@ interface ExplorerProps {
   onConnectFolder: () => void;
   onOpenLanguageStore: () => void;
   connectedFolderName: string | null;
+  onManageProjects: () => void;
 }
 
-export function Explorer({ onExport, onImport, onReset, onImportFiles, onConnectFolder, onOpenLanguageStore, connectedFolderName }: ExplorerProps) {
+export function Explorer({ onExport, onImport, onReset, onImportFiles, onConnectFolder, onOpenLanguageStore, connectedFolderName, onManageProjects }: ExplorerProps) {
   const { state, dispatch, createRequest, renameRequest, requestDelete, notify } = useWorkspace();
   const [editing, setEditing] = useState<EditingState>(null);
   const [inputValue, setInputValue] = useState("");
@@ -322,6 +324,9 @@ export function Explorer({ onExport, onImport, onReset, onImportFiles, onConnect
         </button>
         <button type="button" className="cf-button cf-language-store" onClick={onOpenLanguageStore}>
           <HardDriveDownload size={14} /> Sprach-Store
+        </button>
+        <button type="button" className="cf-button cf-language-store" onClick={onManageProjects}>
+          <BriefcaseBusiness size={14} /> Projekte verwalten
         </button>
         <small>{connectedFolderName ? "Neue und geänderte Dateien werden dort gespeichert." : "Zum Speichern auf deinem Gerät zuerst einen Ordner verbinden."}</small>
       </div>
