@@ -25,6 +25,13 @@ export function PreviewPane({ onLog }: PreviewPaneProps) {
     return { html: result.html, missing: result.missing.join(",") };
   }, [files, entry]);
   const debounced = useDebouncedValue(build, 400);
+  const previewVersion = useMemo(() => {
+    let hash = 2166136261;
+    for (let i = 0; i < debounced.html.length; i++) {
+      hash = Math.imul(hash ^ debounced.html.charCodeAt(i), 16777619);
+    }
+    return (hash >>> 0).toString(36);
+  }, [debounced.html]);
 
   const reportedMissing = useRef("");
   useEffect(() => {
@@ -105,7 +112,7 @@ export function PreviewPane({ onLog }: PreviewPaneProps) {
       </div>
       <div className="cf-preview-body">
         <iframe
-          key={reloadKey}
+          key={`${reloadKey}-${previewVersion}`}
           ref={iframeRef}
           title="Projekt-Vorschau"
           sandbox="allow-scripts allow-modals allow-forms allow-popups"
