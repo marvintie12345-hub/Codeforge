@@ -173,6 +173,10 @@ export function Workspace() {
   }, [state.activeTab, state.root]);
 
   const files = useMemo(() => collectFiles(state.root), [state.root]);
+  const hasPreviewCode = useMemo(
+    () => files.some(file => /\.html?$/i.test(file.path) && file.content.trim().length > 0),
+    [files]
+  );
 
   // Persist project (debounced)
   useEffect(() => {
@@ -819,7 +823,7 @@ export function Workspace() {
           <div className="cf-main-column">
             <div className="cf-main-row">
               <EditorArea onCursorChange={setCursor} />
-              {state.previewVisible && (
+              {state.previewVisible && hasPreviewCode && (
                 <>
                   <Resizer
                     orientation="vertical"
