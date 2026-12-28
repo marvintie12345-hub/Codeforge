@@ -2225,6 +2225,44 @@ button.cf-status-item:hover {
   justify-content: center;
   color: var(--cf-fg-dim);
 }
+.cf-completion-list {
+  position: absolute;
+  z-index: 12;
+  right: 56px;
+  bottom: 34px;
+  width: min(330px, 70vw);
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--cf-widget-border);
+  border-radius: 5px;
+  background: var(--cf-widget-bg);
+  box-shadow: var(--cf-widget-shadow);
+}
+.cf-completion-item {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--cf-fg);
+  text-align: left;
+  font: 12px var(--cf-font-mono);
+}
+.cf-completion-item:hover,
+.cf-completion-item:focus-visible {
+  outline: none;
+  background: var(--cf-list-active-bg);
+  color: var(--cf-list-active-fg);
+}
+.cf-completion-item span {
+  overflow: hidden;
+  color: var(--cf-fg-dim);
+  font: 11px var(--cf-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* ---------------- Animations ---------------- */
 @keyframes cf-blink {

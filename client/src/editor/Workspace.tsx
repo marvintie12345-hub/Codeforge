@@ -39,7 +39,7 @@ import {
 } from "lucide-react";
 import { nanoid } from "nanoid";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
-import { LANGUAGE_TEMPLATES, readDirectoryTree, writeProjectToDirectory, type WritableDirectory } from "./languageStore";
+import { LANGUAGE_BRANDS, LANGUAGE_TEMPLATES, readDirectoryTree, writeProjectToDirectory, type WritableDirectory } from "./languageStore";
 import { ActivityBar } from "./ActivityBar";
 import { AiAssistant } from "./AiAssistant";
 import { BottomPanel } from "./BottomPanel";
@@ -741,7 +741,7 @@ export function Workspace() {
       case "reset":
         dispatch({ type: "reset-project" });
         setConsoleLogs([]);
-        logOutput("Projekt auf das Demo-Projekt zurückgesetzt");
+        logOutput("Leeres Projekt erstellt");
         notify("Projekt zurückgesetzt.");
         break;
       case "import":
@@ -949,7 +949,7 @@ export function Workspace() {
               {LANGUAGE_TEMPLATES.map(template => (
                 <div className="cf-language-card" key={template.id}>
                   <div className="cf-language-card-main">
-                    <span className="cf-language-glyph">{template.extension.toUpperCase()}</span>
+                    <span className="cf-language-glyph" style={{ color: LANGUAGE_BRANDS[template.id]?.color }}>{LANGUAGE_BRANDS[template.id]?.glyph ?? template.extension.toUpperCase()}</span>
                     <div><strong>{template.name}</strong><small>{template.category} · {template.description}</small></div>
                   </div>
                   <div className="cf-language-card-actions">
@@ -1006,8 +1006,8 @@ function ConfirmDialog({
       title = "Projekt zurücksetzen";
       body = (
         <p>
-          Das aktuelle Projekt wird durch das Demo-Projekt „focus-board“ ersetzt. Alle Dateien im Browser werden
-          überschrieben. Exportiere das Projekt vorher, wenn du es behalten möchtest.
+          Alle Dateien des aktuellen Projekts werden aus dem Browser-Arbeitsbereich entfernt und ein leeres Projekt wird erstellt.
+          Exportiere es vorher, wenn du den Inhalt behalten möchtest.
         </p>
       );
       confirmLabel = "Zurücksetzen";

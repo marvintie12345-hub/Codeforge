@@ -8,6 +8,17 @@ export interface LanguageTemplate {
   installUrl?: string;
 }
 
+export const LANGUAGE_BRANDS: Record<string, { glyph: string; color: string }> = {
+  python: { glyph: "Py", color: "#3776ab" }, javascript: { glyph: "JS", color: "#f0db4f" },
+  typescript: { glyph: "TS", color: "#3178c6" }, html: { glyph: "5", color: "#e34f26" },
+  css: { glyph: "3", color: "#1572b6" }, java: { glyph: "☕", color: "#ed8b00" },
+  c: { glyph: "C", color: "#555555" }, cpp: { glyph: "C++", color: "#00599c" },
+  csharp: { glyph: "C#", color: "#68217a" }, go: { glyph: "Go", color: "#00add8" },
+  rust: { glyph: "Rs", color: "#ce422b" }, php: { glyph: "PHP", color: "#777bb4" },
+  ruby: { glyph: "◆", color: "#cc342d" }, sql: { glyph: "DB", color: "#e38c00" },
+  bash: { glyph: "$", color: "#4eaa25" }, markdown: { glyph: "M↓", color: "#519aba" },
+};
+
 export const LANGUAGE_TEMPLATES: LanguageTemplate[] = [
   { id: "python", name: "Python", extension: "py", category: "Allgemein", description: "Skript und Automatisierung", starter: '# Hallo aus CodeForge\nprint("Hallo, Welt!")\n', installUrl: "https://www.python.org/downloads/" },
   { id: "javascript", name: "JavaScript", extension: "js", category: "Web", description: "Interaktive Web-Anwendungen", starter: '// Hallo aus CodeForge\nconsole.log("Hallo, Welt!");\n' },

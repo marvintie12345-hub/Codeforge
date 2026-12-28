@@ -10,8 +10,9 @@
   - `highlight.ts` – eigener Regex-Scanner (sticky Regex je Token-Art) → Tokens → Zeilen-HTML mit `tk-*`-Klassen.
   - `preview.ts` – baut das Vorschau-HTML (lokale CSS/JS-Dateien inline, Konsolen-Bridge per postMessage).
   - `search.ts` – Projektsuche und Ersetzen.
-  - `sampleProject.ts` – Demo-Projekt beim ersten Start.
-  - `languageStore.ts` – Sprachvorlagen und read/write Hilfsfunktionen für die File System Access API.
+  - `sampleProject.ts` – optionale Demo-Projektvorlage (nicht mehr als Startprojekt geladen).
+  - `languageStore.ts` – Sprachvorlagen, Markenfarben/-glyphs und read/write Hilfsfunktionen für die File System Access API.
+  - `CodeEditor.tsx` – lokale, sprachabhängige Vervollständigungsvorschläge, die bei Auswahl den aktuellen Wortpräfix ersetzen.
   - `store.ts` – Reducer + Persistenz (localStorage, debounced).
   - Komponenten: `Workspace`, `MenuBar`, `ActivityBar`, `Sidebar`/`Explorer`/`SearchPanel`/`AiAssistant`, `TabsBar`, `Breadcrumbs`, `CodeEditor` (Textarea über Highlight-`<pre>`, Gutter, Canvas-Minimap, Find-Widget), `BottomPanel`, `PreviewPane`, `StatusBar`, `CommandPalette`, `Resizer`, `Markdown` (Mini-Renderer für KI-Antworten).
   - Zustand fließt über `WorkspaceContext` (State + Dispatch + Command-Registry + Editor-API-Ref).

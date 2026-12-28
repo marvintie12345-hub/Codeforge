@@ -1,4 +1,3 @@
-import { createSampleProject } from "./sampleProject";
 import {
   collectIds,
   findNode,
@@ -24,7 +23,7 @@ import {
   isFolder,
 } from "./types";
 
-export const STORAGE_KEY = "codeforge.workspace.v1";
+export const STORAGE_KEY = "codeforge.workspace.v2";
 
 export type WorkspaceAction =
   | { type: "open-file"; id: string; reveal?: { line: number; column: number; length: number } }
@@ -60,12 +59,12 @@ const FONT_MIN = 10;
 const FONT_MAX = 28;
 
 export function createInitialState(): WorkspaceState {
-  const { root, firstFileId } = createSampleProject();
+  const root: FolderNode = { id: "workspace-root", kind: "folder", name: "projekt", children: [], expanded: true };
   return {
-    projectName: "focus-board",
+    projectName: "projekt",
     root,
-    openTabs: [firstFileId],
-    activeTab: firstFileId,
+    openTabs: [],
+    activeTab: null,
     dirty: {},
     theme: "dark",
     sidebarView: "explorer",
@@ -73,7 +72,7 @@ export function createInitialState(): WorkspaceState {
     panelVisible: false,
     panelTab: "console",
     previewVisible: true,
-    previewEntry: "index.html",
+    previewEntry: null,
     tabSize: 2,
     fontSize: 14,
     wordWrap: false,

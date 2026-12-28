@@ -9,6 +9,41 @@ const PAD_TOP = 6;
 const PAIRS: Record<string, string> = { "(": ")", "[": "]", "{": "}", "'": "'", '"': '"', "`": "`" };
 const CLOSERS = new Set([")", "]", "}", "'", '"', "`"]);
 const OPENERS_OF: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
+const COMPLETIONS: Record<string, Array<{ label: string; insert: string; detail: string }>> = {
+  python: [
+    { label: "print", insert: 'print("")', detail: "Text ausgeben" },
+    { label: "def", insert: "def name():\n    pass", detail: "Funktion definieren" },
+    { label: "for", insert: "for item in items:\n    pass", detail: "Schleife" },
+    { label: "if", insert: "if bedingung:\n    pass", detail: "Bedingung" },
+    { label: "class", insert: "class Name:\n    pass", detail: "Klasse definieren" },
+    { label: "import", insert: "import ", detail: "Modul importieren" },
+  ],
+  javascript: [
+    { label: "console.log", insert: "console.log()", detail: "Wert in der Konsole ausgeben" },
+    { label: "function", insert: "function name() {\n  \n}", detail: "Funktion definieren" },
+    { label: "const", insert: "const name = ", detail: "Konstante deklarieren" },
+    { label: "if", insert: "if () {\n  \n}", detail: "Bedingung" },
+    { label: "for", insert: "for (const item of items) {\n  \n}", detail: "Schleife" },
+    { label: "fetch", insert: "fetch(\"\")\n  .then(response => response.json())\n  .then(data => {\n    \n  });", detail: "HTTP-Anfrage" },
+  ],
+  typescript: [
+    { label: "console.log", insert: "console.log()", detail: "Wert ausgeben" },
+    { label: "interface", insert: "interface Name {\n  \n}", detail: "Typ-Schnittstelle" },
+    { label: "function", insert: "function name(): void {\n  \n}", detail: "Funktion definieren" },
+    { label: "const", insert: "const name: string = \"\";", detail: "Typisierte Konstante" },
+  ],
+  html: [
+    { label: "div", insert: "<div></div>", detail: "Container-Element" },
+    { label: "button", insert: "<button type=\"button\"></button>", detail: "Schaltfläche" },
+    { label: "input", insert: "<input type=\"text\" />", detail: "Eingabefeld" },
+    { label: "h1", insert: "<h1></h1>", detail: "Hauptüberschrift" },
+  ],
+  css: [
+    { label: "display", insert: "display: flex;", detail: "Flexbox-Layout" },
+    { label: "color", insert: "color: #;", detail: "Textfarbe" },
+    { label: "margin", insert: "margin: 0;", detail: "Außenabstand" },
+  ],
+};
 
 function applyEdit(
   ta: HTMLTextAreaElement,
@@ -241,6 +276,7 @@ export function CodeEditor({ onCursorChange }: CodeEditorProps) {
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
   const [activeMatch, setActiveMatch] = useState(-1);
+  const [completion, setCompletion] = useState<{ start: number; end: number; items: typeof COMPLETIONS[string] } | null>(null);
   const scrollMemory = useRef<Map<string, number>>(new Map());
   const fileIdRef = useRef<string | null>(null);
   const handledReveal = useRef<number>(-1);
@@ -550,6 +586,13 @@ export function CodeEditor({ onCursorChange }: CodeEditorProps) {
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     const ta = e.currentTarget;
     const mod = e.ctrlKey || e.metaKey;
+    if (completion && (e.key === "Escape" || e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      if (e.key === "Escape") setCompletion(null);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        document.querySelector<HTMLButtonElement>(".cf-completion-item")?.focus();
+      }
+    }
     if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
       e.preventDefault();
       e.stopPropagation();
@@ -658,6 +701,26 @@ export function CodeEditor({ onCursorChange }: CodeEditorProps) {
         </div>
       )}
 
+      {completion && (
+        <div className="cf-completion-list" role="listbox" aria-label="Codevorschläge">
+          {completion.items.map(item => (
+            <button
+              type="button"
+              className="cf-completion-item"
+              key={item.label}
+              onMouseDown={event => event.preventDefault()}
+              onClick={() => {
+                const ta = taRef.current;
+                if (!ta || !activeFile) return;
+                applyEdit(ta, completion.start, completion.end, item.insert);
+                setCompletion(null);
+                computeCursor();
+              }}
+            ><strong>{item.label}</strong><span>{item.detail}</span></button>
+          ))}
+        </div>
+      )}
+
       <div className="cf-editor-body">
         <div className="cf-gutter" aria-hidden="true">
           <div className="cf-gutter-inner" ref={gutterRef}>
@@ -686,7 +749,15 @@ export function CodeEditor({ onCursorChange }: CodeEditorProps) {
             wrap={state.wordWrap ? "soft" : "off"}
             autoFocus
             aria-label={`Editor: ${activeFile.name}`}
-            onChange={e => dispatch({ type: "update-content", id: activeFile.id, content: e.target.value })}
+            onChange={e => {
+              const text = e.target.value;
+              dispatch({ type: "update-content", id: activeFile.id, content: text });
+              const end = e.target.selectionStart;
+              const match = /[\w$-]+$/.exec(text.slice(0, end));
+              const candidates = COMPLETIONS[lang] ?? [];
+              const filtered = match ? candidates.filter(item => item.label.toLowerCase().startsWith(match[0].toLowerCase()) && item.label.toLowerCase() !== match[0].toLowerCase()) : [];
+              setCompletion(filtered.length ? { start: end - match![0].length, end, items: filtered.slice(0, 5) } : null);
+            }}
             onKeyDown={onKeyDown}
             onKeyUp={computeCursor}
             onClick={computeCursor}
